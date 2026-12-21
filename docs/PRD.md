@@ -159,7 +159,7 @@ arc moves the visitor from *problem → object → promise → choice → proof 
 
 ## 8. Functional requirements
 
-- **Lead capture:** reuse existing `lead-dialog` + `app/api/lead` flow (client-side
+- **Lead capture:** reuse existing `lead-dialog` flow (client-side
   submit to FormSubmit; Vercel server IPs are blocked — keep client-side).
 - **Colorway selector:** real, interactive; selecting a colorway updates the matching
   tote image and floods the section with the exact locked color token.
