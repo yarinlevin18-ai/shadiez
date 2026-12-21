@@ -61,7 +61,7 @@ export function LeadDialogProvider({ children }: { children: ReactNode }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // DIALOG — Radix primitives + motion. Single form with three states:
 //   "idle"     — clean form, ready to type
-//   "submitting" — POSTing /api/lead
+//   "submitting" — POSTing to FormSubmit (client-side)
 //   "success"  — thank-you panel, auto-closes after 2.5s
 //   "error"    — banner above form with retry
 // ─────────────────────────────────────────────────────────────────────────────
@@ -104,8 +104,12 @@ function LeadDialog({
     const name = String(fd.get("name") ?? "").trim()
     const email = String(fd.get("email") ?? "").trim()
     const phone = String(fd.get("phone") ?? "").trim()
+    // Honeypot: hidden from people, often filled by bots. FormSubmit drops any
+    // submission where _honey is non-empty; we also skip the request entirely.
+    const honey = String(fd.get("_honey") ?? "")
 
-    // Client-side validation. Server validates again — this is just UX polish.
+    // Client-side validation (UX polish). There is no server route; FormSubmit
+    // receives the lead directly from the browser.
     const fe: { name?: string; email?: string } = {}
     if (!name) fe.name = "Required"
     if (!email) fe.email = "Required"
@@ -115,6 +119,11 @@ function LeadDialog({
       return
     }
     setFieldErrors({})
+
+    if (honey) {
+      setStatus("success")
+      return
+    }
 
     setStatus("submitting")
     setErrorMsg("")
@@ -135,7 +144,7 @@ function LeadDialog({
           _subject: `New SHADIEZ lead — ${name}`,
           _replyto: email,
           _template: "table",
-          _captcha: "false",
+          _honey: honey,
         }),
       })
       const data = (await res.json().catch(() => null)) as
@@ -227,6 +236,16 @@ function LeadDialog({
                         )}
 
                         <form onSubmit={onSubmit} className="mt-5 space-y-3.5">
+                          {/* Spam honeypot (FormSubmit _honey) — hidden from
+                              people, keyboard and screen readers. */}
+                          <input
+                            type="text"
+                            name="_honey"
+                            tabIndex={-1}
+                            autoComplete="off"
+                            aria-hidden="true"
+                            className="hidden"
+                          />
                           <Field
                             label="Name"
                             name="name"
